@@ -1,58 +1,13 @@
-# Required imports
-from sqlalchemy import create_engine, Integer, String, Text, ForeignKey, DateTime, CheckConstraint
-from sqlalchemy.orm import declarative_base, relationship, Mapped, mapped_column, sessionmaker
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker 
 from datetime import datetime
+from create_tables_pet_clinic_management_system import Owners, Pets, Veterinarians, Appointments
 
 
 engine = create_engine('sqlite:///clinic.db')
-Base = declarative_base()
 Session = sessionmaker(bind=engine)
 session = Session() #Create Sessions
 
-class Owners(Base):
-    __tablename__ = 'owners'
-
-    id : Mapped[int] = mapped_column(primary_key=True)
-    name : Mapped[str] = mapped_column(String(150), nullable=False)
-    phone : Mapped[str] = mapped_column(String(15), nullable=False)
-    email : Mapped[str] = mapped_column(String(350), unique=True)
-    pets : Mapped[list['Pets']] = relationship("Pets", back_populates="owner")
-
-class Pets(Base):
-    __tablename__ = 'pets'
-
-    id : Mapped[int] = mapped_column(primary_key=True)
-    name : Mapped[str] = mapped_column(String(150),nullable=False)
-    species : Mapped[str] = mapped_column(String(10),CheckConstraint("species IN ('Dog', 'Cat' , 'Bird')"), nullable=False)
-    breed : Mapped[str] = mapped_column(String(200))
-    age : Mapped[int] = mapped_column(Integer, CheckConstraint("age > 0"))
-    owner_id : Mapped[int] = mapped_column(Integer, ForeignKey("owners.id"))
-    owner : Mapped["Owners"] = relationship("Owners",back_populates="pets")
-    pet_appointments : Mapped[list["Appointments"]] = relationship("Appointments", back_populates="pet_appointment")
-
-class Appointments(Base):
-    __tablename__ = "appointments"
-
-    id : Mapped[int] = mapped_column(primary_key=True)
-    pet_id : Mapped[int] = mapped_column(Integer, ForeignKey("pets.id"))
-    veterinarian_id : Mapped[int] = mapped_column(Integer, ForeignKey("veterinarians.id"))
-    appointment_date : Mapped[datetime] = mapped_column(DateTime, default=datetime.now(), nullable=False)
-    notes : Mapped[str] = mapped_column(Text)
-    status : Mapped[str] = mapped_column(String(10),CheckConstraint("status IN ('Scheduled', 'Completed' , 'Cancelled')"), default= "Scheduled")
-    pet_appointment : Mapped["Pets"] = relationship("Pets", back_populates="pet_appointments")
-    veterinarian_appointment : Mapped["Veterinarians"] = relationship("Veterinarians", back_populates="vet_appointments")
-
-class Veterinarians(Base):
-    __tablename__ = "veterinarians"
-
-    id : Mapped[int] = mapped_column(primary_key=True)
-    name : Mapped[str] = mapped_column(String(150),nullable=False)
-    specialization : Mapped[str] = mapped_column(String(12), CheckConstraint("specialization IN ('General', 'Surgery', 'Dermatology')"))
-    email : Mapped[str] = mapped_column(String(350), unique=True)
-    vet_appointments : Mapped[list["Appointments"]] = relationship("Appointments",back_populates="veterinarian_appointment")
-
-
-Base.metadata.create_all(bind=engine) #Add to the bottom of page
 
 
 # import 6 owners to db
@@ -79,7 +34,7 @@ pet_peter = Pets(name="Peter", species="Dog", breed="Dalmatian", age=7, owner=ow
 pet_Cassis = Pets(name="Cassis", species="Cat", breed="Persian", age=3, owner=owner_freddie_brown)
 
 
-# import 3 veterinarians to db
+# import 4 veterinarians to db
 vet_francis_bowman = Veterinarians(name="Francis Bowman", specialization="General", email="francis.b@example.com")
 vet_mohammad_ash = Veterinarians(name="Mohammad Ash", specialization="General", email="m.ash@example.com")
 vet_bertha_holt = Veterinarians(name="Bertha Holt", specialization="Surgery", email="bertha_holt@example.com")
@@ -113,29 +68,3 @@ appointment_17 = Appointments(pet_appointment=pet_ellie, veterinarian_appointmen
 session.add_all([owner_eva_wilson, owner_freddie_brown, owner_randall_yates, owner_jay_godfrey, owner_teresa_sanford, owner_sandy_preston])
 # Add data to DB
 session.commit()
-
-
-
-
-# SELECT data From database
-pet = session.get(Pets, 1) # SELECT * FROM pets WHERE id = 1
-print(f"All appointments for owner: {pet.owner.name} - pet_name: {pet.name} ")
-counter = 1
-for appointment in pet.pet_appointments:
-    print(f"------------------- appointment : {counter} -------------")
-    print(f"vet_name: {appointment.veterinarian_appointment.name}")
-    print(f"vet_email: {appointment.veterinarian_appointment.email}")
-    print(f"appointment_date: {appointment.appointment_date}")
-    print(f"appointment_status: {appointment.status}")
-    counter += 1
-
-
-
-
-
-
-
-
-
-
-
